@@ -9,7 +9,10 @@ import time
 def parse_csv(text, application=None):
     rows = list(csv.DictReader(io.StringIO(text)))
     by_app = {}
-    for row in rows:
+    last_index = {}
+    last_timestamp = {}
+    newest = None
+    for index, row in enumerate(rows):
         name = row.get("Application") or row.get("ProcessName")
         if not name:
             continue
@@ -21,6 +24,14 @@ def parse_csv(text, application=None):
             continue
         if math.isfinite(ms) and 0.1 <= ms <= 10000:
             by_app.setdefault(name, []).append(ms)
+            last_index[name] = index
+            try:
+                timestamp = float(row.get("TimeInSeconds") or row.get("CPUStartTime"))
+                if math.isfinite(timestamp) and row.get("TimeInSeconds"):
+                    last_timestamp[name] = timestamp
+                    newest = timestamp if newest is None else max(newest, timestamp)
+            except (ValueError, TypeError):
+                pass
     if not by_app:
         return None
     if application:
@@ -29,6 +40,11 @@ def parse_csv(text, application=None):
             return None
     else:
         chosen = max(by_app, key=lambda name: len(by_app[name]))
+    # Do not report older frames for a game that stopped while another app kept logging.
+    if newest is not None and chosen in last_timestamp and newest-last_timestamp[chosen] > 5:
+        return None
+    if len(rows) - 1 - last_index[chosen] > 240:
+        return None
     values = by_app[chosen][-120:]
     return {"application": chosen, "fps": round(1000*len(values)/sum(values), 1),
             "frame_ms": round(sum(values)/len(values), 2), "samples": len(values)}
