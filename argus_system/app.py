@@ -49,7 +49,7 @@ class App:
         root.geometry("1180x770");root.minsize(880,620);root.configure(bg=BG)
         self.pool=ThreadPoolExecutor(max_workers=4)
         self.pending=set();self.results=queue.Queue();self.closing=False
-        self.fast={};self.slow={};self.frame=None;self.last_fast_sample=None;self.last_slow_sample=None;self.startup=[];self.power=[];self.overlay=None
+        self.driver_data=[];self.fast={};self.slow={};self.frame=None;self.last_fast_sample=None;self.last_slow_sample=None;self.startup=[];self.power=[];self.overlay=None
         self.capture_path="";self.capture_generation=0;self.capture_app=tk.StringVar();self.capture_status=tk.StringVar(value="No capture selected")
         self.status=tk.StringVar(value="Ready");self.cancel_scan=False
         self.pages={};self.nav={}
@@ -139,7 +139,12 @@ class App:
         self.hardware_note=self.note(p,"Readings depend on available hardware providers.")
         self.gpu_table=self.table(p,("GPU adapter","Load","VRAM","Driver","Source"),3)
         self.temp_table=self.table(p,("Temperature sensor","°C","Provider"),5)
-        self.button(self.bar(p),"Load installed drivers",lambda:self.submit("drivers",monitor.drivers))
+        search_bar=self.bar(p)
+        self.button(search_bar,"Load installed drivers",lambda:self.submit("drivers",monitor.drivers))
+        self.driver_filter=tk.StringVar()
+        tk.Label(search_bar,text="Filter:",bg=BG,fg=MUTED).pack(side="left",padx=5)
+        tk.Entry(search_bar,textvariable=self.driver_filter,bg=PANEL,fg=TEXT,insertbackground=TEXT).pack(side="left",fill="x",expand=True)
+        self.driver_filter.trace_add("write",lambda *_:self.filter_drivers())
         self.driver_table=self.table(p,("Device","Driver version","Provider"),7)
         p=self.pages["Storage"];self.header(p,"Storage analysis","Inspect disk usage and find large folders without modifying files.")
         self.storage_disks=self.table(p,("Volume","Used","Free","Capacity","Usage"),4)
@@ -214,7 +219,7 @@ class App:
                 generation,path,name,reading=data
                 if generation==self.capture_generation and path==self.capture_path and name==self.capture_app.get().strip():
                     self.frame=reading;self.update_fps()
-            elif key=="drivers":self.fill(self.driver_table,[(x.get("DeviceName",""),x.get("DriverVersion",""),x.get("DriverProviderName","")) for x in data])
+            elif key=="drivers":self.driver_data=data;self.filter_drivers()
             elif key=="startup":self.startup=data;self.fill(self.startup_tree,[(x["name"],x["scope"],x["state"],x["command"]) for x in data])
             elif key=="startup change":self.submit("startup",management.startup_entries)
             elif key=="scan":
@@ -229,6 +234,10 @@ class App:
             elif key=="profile":self.submit("plans",management.plans)
             if key not in ("fast","slow","fps"):self.status.set("Completed: "+key)
         self.root.after(100,self.poll)
+    def filter_drivers(self):
+        term=self.driver_filter.get().strip().casefold()
+        rows=[(x.get("DeviceName",""),x.get("DriverVersion",""),x.get("DriverProviderName","")) for x in self.driver_data]
+        self.fill(self.driver_table,[row for row in rows if term in " ".join(str(v) for v in row).casefold()])
     def refresh_hardware(self):
         self.fill(self.gpu_table,[(g["name"],f"{g['load']:.0f}%" if g.get("load") is not None else "—", f"{g['vram_used']:.0f} / {g['vram_total']:.0f} MiB" if g.get("vram_used") is not None and g.get("vram_total") is not None else "—",g.get("driver") or "—",g["source"]) for g in self.slow.get("gpus",[])])
         self.fill(self.temp_table,[(n,f"{v:.1f}",s) for n,v,s in self.slow.get("sensors",[])])
