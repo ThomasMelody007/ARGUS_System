@@ -26,12 +26,13 @@ class DashboardCard(tk.Frame):
         self.detail.pack(anchor="w",padx=15,pady=(0,5))
         self.canvas=tk.Canvas(self,height=64,bg=PANEL,highlightthickness=0)
         self.canvas.pack(fill="x",padx=15,pady=(0,12))
-        self.points=deque(maxlen=90)
+        self.points=deque(maxlen=90);self.last_sample=None
         self.canvas.bind("<Configure>",lambda _:self.draw())
-    def update(self,value,detail):
+    def update(self,value,detail,sample=None):
         self.value.configure(text="—" if value is None else f"{value:.0f}%")
         self.detail.configure(text=detail)
-        if value is not None:self.points.append(value)
+        if value is not None and (sample is None or sample!=self.last_sample):self.points.append(value)
+        self.last_sample=sample
         self.draw()
     def draw(self):
         c=self.canvas;c.delete("all");w=max(1,c.winfo_width());h=max(1,c.winfo_height())
@@ -48,7 +49,7 @@ class App:
         root.geometry("1180x770");root.minsize(880,620);root.configure(bg=BG)
         self.pool=ThreadPoolExecutor(max_workers=4)
         self.pending=set();self.results=queue.Queue();self.closing=False
-        self.fast={};self.slow={};self.frame=None;self.startup=[];self.power=[];self.overlay=None
+        self.fast={};self.slow={};self.frame=None;self.last_fast_sample=None;self.last_slow_sample=None;self.startup=[];self.power=[];self.overlay=None
         self.capture_path="";self.capture_app=tk.StringVar();self.capture_status=tk.StringVar(value="No capture selected")
         self.status=tk.StringVar(value="Ready");self.cancel_scan=False
         self.pages={};self.nav={}
@@ -226,12 +227,12 @@ class App:
     def refresh_dashboard(self):
         f=self.fast;s=self.slow
         if f:
-            self.cards[0].update(f["cpu"],f"{f['cores']} threads • "+(f"{f['clock']:.0f} MHz" if f["clock"] is not None else "Clock unavailable"))
-            self.cards[2].update(f["ram"],f"{monitor.bytes_text(f['ram_used'])} / {monitor.bytes_text(f['ram_total'])}")
+            self.cards[0].update(f["cpu"],f"{f['cores']} threads • "+(f"{f['clock']:.0f} MHz" if f["clock"] is not None else "Clock unavailable"),f.get("time"))
+            self.cards[2].update(f["ram"],f"{monitor.bytes_text(f['ram_used'])} / {monitor.bytes_text(f['ram_total'])}",f.get("time"))
             self.overview_info.configure(text=f"{f['machine']} • {f['os']} • Uptime {f['uptime']/3600:.1f} h")
             rows=[(mount,monitor.bytes_text(used),monitor.bytes_text(total),f"{percent:.1f}%") for mount,used,total,percent in f["drives"]]
             self.fill(self.overview_disks,rows);self.fill(self.storage_disks,rows)
-        self.cards[1].update(s.get("gpu_load"),s.get("gpu_source","Waiting for sensor"))
+        self.cards[1].update(s.get("gpu_load"),s.get("gpu_source","Waiting for sensor"),s.get("time"))
         self.overview_temp.configure(text="Temperature: "+(" | ".join(f"{n}: {v:.1f}°C" for n,v,_ in s.get("sensors",[])[:4]) or "No supported provider detected"))
         self.update_overlay()
     def update_fps(self):

@@ -108,7 +108,7 @@ def slow_snapshot():
     loads = [g["load"] for g in gpus if g.get("load") is not None]
     if windows_load is not None:
         loads.append(windows_load)
-    return {"gpus": gpus, "gpu_load": max(loads, default=None), "sensors": sensors,
+    return {"time": time.time(), "gpus": gpus, "gpu_load": max(loads, default=None), "sensors": sensors,
             "gpu_source": "NVIDIA / Windows GPU engines" if windows_load is not None else "NVIDIA SMI" if loads else "Unavailable"}
 
 def fast_snapshot():
