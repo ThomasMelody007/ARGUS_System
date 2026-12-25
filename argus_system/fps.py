@@ -46,8 +46,10 @@ def parse_csv(text, application=None):
     if len(rows) - 1 - last_index[chosen] > 240:
         return None
     values = by_app[chosen][-120:]
+    worst=sorted(values,reverse=True)[:max(1,math.ceil(len(values)*0.01))]
     return {"application": chosen, "fps": round(1000*len(values)/sum(values), 1),
-            "frame_ms": round(sum(values)/len(values), 2), "samples": len(values)}
+            "frame_ms": round(sum(values)/len(values), 2), "samples": len(values),
+            "low_1pct_fps": round(1000*len(worst)/sum(worst),1) if len(values)>=100 else None}
 
 def read_live(path, application=None, max_age=5):
     if not path:
