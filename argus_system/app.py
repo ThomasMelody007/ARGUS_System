@@ -96,9 +96,11 @@ class App:
         f=tk.Frame(p,bg=BG);f.pack(fill="both",expand=True,pady=7)
         tree=ttk.Treeview(f,columns=columns,show="headings",height=height,selectmode="browse")
         scroll=ttk.Scrollbar(f,orient="vertical",command=tree.yview)
-        tree.configure(yscrollcommand=scroll.set);scroll.pack(side="right",fill="y")
+        horizontal=ttk.Scrollbar(f,orient="horizontal",command=tree.xview)
+        tree.configure(yscrollcommand=scroll.set,xscrollcommand=horizontal.set)
+        horizontal.pack(side="bottom",fill="x");scroll.pack(side="right",fill="y")
         tree.pack(side="left",fill="both",expand=True)
-        for col in columns:tree.heading(col,text=col);tree.column(col,width=125,minwidth=75,stretch=True)
+        for col in columns:tree.heading(col,text=col);tree.column(col,width=280 if col in ("Command","Device","GPU adapter") else 125,minwidth=95,stretch=True)
         return tree
     def fill(self,tree,rows):
         tree.delete(*tree.get_children())
