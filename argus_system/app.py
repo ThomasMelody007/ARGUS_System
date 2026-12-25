@@ -103,8 +103,19 @@ class App:
         for col in columns:tree.heading(col,text=col);tree.column(col,width=280 if col in ("Command","Device","GPU adapter") else 125,minwidth=95,stretch=True)
         return tree
     def fill(self,tree,rows):
-        tree.delete(*tree.get_children())
-        for i,row in enumerate(rows):tree.insert("", "end",iid=str(i),values=row)
+        rows=list(rows)
+        old=tree.get_children()
+        if len(old)==len(rows) and all(tuple(map(str,tree.item(i,"values")))==tuple(map(str,row)) for i,row in zip(old,rows)):
+            return
+        selected=tree.selection()
+        selected_value=tree.item(selected[0],"values") if selected else None
+        position=tree.yview()[0] if old else 0
+        tree.delete(*old)
+        for i,row in enumerate(rows):
+            item=tree.insert("", "end",iid=str(i),values=row)
+            if selected_value and tuple(map(str,row))==tuple(map(str,selected_value)):
+                tree.selection_set(item)
+        tree.yview_moveto(position)
     def select(self,name):
         for key,page in self.pages.items():page.pack_forget();self.nav[key].configure(bg=BORDER if key==name else PANEL,fg=ACCENT if key==name else TEXT)
         self.pages[name].pack(fill="both",expand=True)
