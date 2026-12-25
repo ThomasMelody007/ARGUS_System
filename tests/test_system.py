@@ -13,6 +13,8 @@ class MonitorTests(unittest.TestCase):
         self.assertTrue(0 <= d["cpu"] <= 100)
         self.assertTrue(0 <= d["ram"] <= 100)
         self.assertGreater(d["ram_total"],0)
+        self.assertTrue(d["cpu_per_core"])
+        self.assertTrue(all(0<=x<=100 for x in d["cpu_per_core"]))
     def test_gpu(self):
         d=monitor.parse_nvidia("RTX 5070, 68, 3200, 8192, 58, 555.1\nBroken, N/A, N/A, N/A, N/A, 1")
         self.assertEqual(d[0]["load"],68)
@@ -34,6 +36,11 @@ class FPSTests(unittest.TestCase):
         self.assertEqual(fps.parse_csv(text,"game.exe")["fps"],66.7)
         self.assertIsNone(fps.parse_csv(text,"none.exe"))
         self.assertEqual(fps.parse_csv("Application,FrameTime\ngame.exe,16\n")["fps"],62.5)
+    def test_one_percent_low(self):
+        text="Application,MsBetweenPresents\n"+"game.exe,10\n"*99+"game.exe,50\n"
+        reading=fps.parse_csv(text,"game.exe")
+        self.assertEqual(reading["low_1pct_fps"],20.0)
+        self.assertIsNone(fps.parse_csv("Application,FrameTime\ngame.exe,16\n")["low_1pct_fps"])
     def test_stopped_game_in_active_capture(self):
         text="Application,MsBetweenPresents,TimeInSeconds\ngame.exe,10,1\nother.exe,20,20\n"
         self.assertIsNone(fps.parse_csv(text,"game.exe"))
