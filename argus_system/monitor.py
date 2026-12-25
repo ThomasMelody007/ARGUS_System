@@ -113,6 +113,7 @@ def slow_snapshot():
 
 def fast_snapshot():
     memory = psutil.virtual_memory()
+    cpu_per_core = psutil.cpu_percent(interval=0.15, percpu=True)
     freq = psutil.cpu_freq()
     drives = []
     for partition in psutil.disk_partitions(all=False):
@@ -121,7 +122,7 @@ def fast_snapshot():
             drives.append((partition.mountpoint, u.used, u.total, u.percent))
         except OSError:
             pass
-    return {"time": time.time(), "cpu": psutil.cpu_percent(interval=0.15),
+    return {"time": time.time(), "cpu": sum(cpu_per_core)/len(cpu_per_core) if cpu_per_core else None, "cpu_per_core": cpu_per_core,
             "ram": memory.percent, "ram_used": memory.used, "ram_total": memory.total,
             "clock": freq.current if freq else None, "drives": drives,
             "cores": psutil.cpu_count(logical=True), "machine": platform.node(),
