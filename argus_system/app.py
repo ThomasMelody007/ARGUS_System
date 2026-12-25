@@ -50,7 +50,7 @@ class App:
         self.pool=ThreadPoolExecutor(max_workers=4)
         self.pending=set();self.results=queue.Queue();self.closing=False
         self.fast={};self.slow={};self.frame=None;self.last_fast_sample=None;self.last_slow_sample=None;self.startup=[];self.power=[];self.overlay=None
-        self.capture_path="";self.capture_app=tk.StringVar();self.capture_status=tk.StringVar(value="No capture selected")
+        self.capture_path="";self.capture_generation=0;self.capture_app=tk.StringVar();self.capture_status=tk.StringVar(value="No capture selected")
         self.status=tk.StringVar(value="Ready");self.cancel_scan=False
         self.pages={};self.nav={}
         self.style()
@@ -186,7 +186,8 @@ class App:
     def tick_fps(self):
         if self.closing:return
         path=self.capture_path;name=self.capture_app.get().strip()
-        if path:self.submit("fps",lambda:(path,name,fps.read_live(path,name or None)))
+        generation=self.capture_generation
+        if path:self.submit("fps",lambda:(generation,path,name,fps.read_live(path,name or None)))
         self.root.after(1000,self.tick_fps)
     def poll(self):
         if self.closing:return
@@ -202,8 +203,8 @@ class App:
             if key=="fast":self.fast=data;self.refresh_dashboard()
             elif key=="slow":self.slow=data;self.refresh_hardware();self.refresh_dashboard()
             elif key=="fps":
-                path,name,reading=data
-                if path==self.capture_path and name==self.capture_app.get().strip():
+                generation,path,name,reading=data
+                if generation==self.capture_generation and path==self.capture_path and name==self.capture_app.get().strip():
                     self.frame=reading;self.update_fps()
             elif key=="drivers":self.fill(self.driver_table,[(x.get("DeviceName",""),x.get("DriverVersion",""),x.get("DriverProviderName","")) for x in data])
             elif key=="startup":self.startup=data;self.fill(self.startup_tree,[(x["name"],x["scope"],x["state"],x["command"]) for x in data])
@@ -242,9 +243,9 @@ class App:
         self.capture_status.set(text);self.overview_fps.configure(text=text);self.update_overlay()
     def connect_capture(self):
         filename=filedialog.askopenfilename(title="Select PresentMon live CSV",filetypes=[("CSV files","*.csv")])
-        if filename:self.capture_path=filename;self.frame=None;self.update_fps()
+        if filename:self.capture_generation+=1;self.capture_path=filename;self.frame=None;self.update_fps()
     def disconnect_capture(self):
-        self.capture_path="";self.frame=None;self.update_fps()
+        self.capture_generation+=1;self.capture_path="";self.frame=None;self.update_fps()
     def toggle_overlay(self):
         if self.overlay and self.overlay.winfo_exists():
             self.overlay.destroy();self.overlay=None;return
