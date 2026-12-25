@@ -133,7 +133,8 @@ class App:
         self.overview_temp=self.note(p,"Temperature sensors: waiting for provider")
         self.overview_fps=self.note(p,"FPS: connect a live PresentMon CSV in Gaming & FPS")
         tk.Label(p,text="Storage volumes",bg=BG,fg=TEXT,font=("Segoe UI",15,"bold")).pack(anchor="w")
-        self.overview_disks=self.table(p,("Volume","Used","Capacity","Usage"),5)
+        self.overview_disks=self.table(p,("Volume","Used","Capacity","Usage"),3)
+        self.core_table=self.table(p,("Logical processor","Usage"),4)
         p=self.pages["Hardware"];self.header(p,"Hardware & drivers","GPU adapters, live temperatures and installed Windows drivers")
         self.hardware_note=self.note(p,"Readings depend on available hardware providers.")
         self.gpu_table=self.table(p,("GPU adapter","Load","VRAM","Driver","Source"),3)
@@ -240,6 +241,7 @@ class App:
             self.overview_info.configure(text=f"{f['machine']} • {f['os']} • Uptime {f['uptime']/3600:.1f} h")
             rows=[(mount,monitor.bytes_text(used),monitor.bytes_text(total),f"{percent:.1f}%") for mount,used,total,percent in f["drives"]]
             self.fill(self.overview_disks,rows);self.fill(self.storage_disks,rows)
+            self.fill(self.core_table,[(f"CPU {i}",f"{load:.1f}%") for i,load in enumerate(f.get("cpu_per_core",[]))])
         self.cards[1].update(s.get("gpu_load"),s.get("gpu_source","Waiting for sensor"),s.get("time"))
         self.overview_temp.configure(text="Temperature: "+(" | ".join(f"{n}: {v:.1f}°C" for n,v,_ in s.get("sensors",[])[:4]) or "No supported provider detected"))
         self.update_overlay()
