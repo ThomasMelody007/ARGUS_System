@@ -199,6 +199,13 @@ class App:
                 if key not in ("fast","slow","fps"):messagebox.showwarning("ARGUS System",error)
                 self.status.set(f"{key}: {error}")
                 if key=="slow":self.slow={};self.refresh_hardware();self.refresh_dashboard()
+                if key=="fps":self.frame=None;self.update_fps()
+                if key=="fast":
+                    self.fast={}
+                    self.cards[0].update(None,"CPU source unavailable")
+                    self.cards[2].update(None,"Memory source unavailable")
+                    self.overview_info.configure(text="System data temporarily unavailable")
+                    self.update_overlay()
                 continue
             if key=="fast":self.fast=data;self.refresh_dashboard()
             elif key=="slow":self.slow=data;self.refresh_hardware();self.refresh_dashboard()
