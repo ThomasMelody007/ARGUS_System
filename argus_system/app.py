@@ -258,6 +258,8 @@ class App:
         value = self.frame
         text=f"{value['application']}  •  {value['fps']} FPS  •  {value['frame_ms']} ms" if value else "FPS unavailable — waiting for fresh, supported capture"
         if not self.capture_path:text="No capture selected"
+        if value and value.get("low_1pct_fps") is not None:
+            text+=f"  •  1% low {value['low_1pct_fps']} FPS"
         self.capture_status.set(text);self.overview_fps.configure(text=text);self.update_overlay()
     def connect_capture(self):
         filename=filedialog.askopenfilename(title="Select PresentMon live CSV",filetypes=[("CSV files","*.csv")])
@@ -268,14 +270,18 @@ class App:
         if self.overlay and self.overlay.winfo_exists():
             self.overlay.destroy();self.overlay=None;return
         self.overlay=tk.Toplevel(self.root);self.overlay.title("ARGUS Overlay");self.overlay.configure(bg=PANEL)
-        self.overlay.attributes("-topmost",True);self.overlay.geometry("315x115+30+30")
+        self.overlay.attributes("-topmost",True);self.overlay.geometry("340x145+30+30")
         self.overlay_label=tk.Label(self.overlay,bg=PANEL,fg=ACCENT,font=("Consolas",11,"bold"),justify="left")
         self.overlay_label.pack(fill="both",expand=True,padx=10,pady=8);self.update_overlay()
     def update_overlay(self):
         if not self.overlay or not self.overlay.winfo_exists():return
         f,s=self.fast,self.slow
         def pct(v):return "—" if v is None else f"{v:.0f}%"
-        self.overlay_label.configure(text=f"ARGUS SYSTEM\nCPU {pct(f.get('cpu'))}   GPU {pct(s.get('gpu_load'))}\nRAM {pct(f.get('ram'))}   FPS {self.frame['fps'] if self.frame else '—'}")
+        text=f"ARGUS SYSTEM\nCPU {pct(f.get('cpu'))}   GPU {pct(s.get('gpu_load'))}\nRAM {pct(f.get('ram'))}   FPS {self.frame['fps'] if self.frame else '—'}"
+        if self.frame:
+            text+=f"\nFrame {self.frame['frame_ms']} ms"
+            if self.frame.get("low_1pct_fps") is not None:text+=f" | 1% low {self.frame['low_1pct_fps']}"
+        self.overlay_label.configure(text=text)
     def scan(self):
         if "scan" in self.pending:
             self.status.set("A scan is already running. Cancel it before starting another.");return
