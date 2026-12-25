@@ -258,6 +258,8 @@ class App:
         def pct(v):return "—" if v is None else f"{v:.0f}%"
         self.overlay_label.configure(text=f"ARGUS SYSTEM\nCPU {pct(f.get('cpu'))}   GPU {pct(s.get('gpu_load'))}\nRAM {pct(f.get('ram'))}   FPS {self.frame['fps'] if self.frame else '—'}")
     def scan(self):
+        if "scan" in self.pending:
+            self.status.set("A scan is already running. Cancel it before starting another.");return
         directory=filedialog.askdirectory()
         if directory:
             self.cancel_scan=False;self.submit("scan",lambda:storage.scan_folder(directory,cancelled=lambda:self.cancel_scan or self.closing))
