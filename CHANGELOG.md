@@ -1,5 +1,12 @@
 # ARGUS System changelog
 
+## v1.0.1 — Monitoring and usability polish
+- Per-logical-processor usage, free storage, driver filtering, benchmark CSV export.
+- Frame time and 1% low FPS in the overlay (minimum 100 valid frames).
+- Better horizontal scrolling, retained selection and graph sampling.
+- Scan restart guard, stale telemetry handling and capture replacement protection.
+- Expanded automated tests and Windows packaging checks.
+
 ## v1.0.0 — Initial Windows desktop application
 | Stage | Feature |
 |---|---|
