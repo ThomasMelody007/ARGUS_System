@@ -157,7 +157,10 @@ class App:
         self.note(p,"ARGUS stores an exact recovery copy before disabling a startup entry; all-users and folder entries are read-only.")
         p=self.pages["Benchmarks"];self.header(p,"Hardware benchmarking","Run a short CPU, RAM and temporary-file storage benchmark.")
         self.note(p,"Close demanding apps first. Results are relative ARGUS v1 scores; storage reads can be cached. No overclocking or GPU stress test.")
-        self.button(self.bar(p),"Run benchmark suite",self.benchmark)
+        bench_bar=self.bar(p)
+        self.button(bench_bar,"Run benchmark suite",self.benchmark)
+        self.button(bench_bar,"Export benchmark results",self.export_benchmarks)
+        self.benchmark_results={}
         self.bench_table=self.table(p,("Test","Result"),7)
         self.bench_note=self.note(p,"No benchmark yet.")
         p=self.pages["Gaming & FPS"];self.header(p,"Gaming profiles & FPS","Switch installed Windows power plans and view desktop or borderless-game telemetry.")
@@ -226,7 +229,7 @@ class App:
                 self.fill(self.scan_table,[(name,monitor.bytes_text(size)) for name,size in data["sizes"]])
                 self.scan_info.configure(text=f"{data['files']:,} files • {data['errors']} access errors • "+("Partial scan (limit or cancelled)" if data["truncated"] else "Completed"))
             elif key=="benchmark":
-                self.fill(self.bench_table,list(data.items()));self.bench_note.configure(text="Completed. Scores are comparable only with the same workload/version.")
+                self.benchmark_results=data;self.fill(self.bench_table,list(data.items()));self.bench_note.configure(text="Completed. Scores are comparable only with the same workload/version.")
             elif key=="plans":
                 self.power=data;self.plan_combo.configure(values=[p["name"]+(" (active)" if p["active"] else "") for p in data])
                 if data:self.plan_combo.current(next((i for i,p in enumerate(data) if p["active"]),0))
@@ -299,6 +302,16 @@ class App:
     def benchmark(self):
         if messagebox.askyesno("Benchmark","Run a short CPU/RAM and 32 MiB temporary-file test?"):
             self.submit("benchmark",benchmarks.run_suite)
+    def export_benchmarks(self):
+        if not self.benchmark_results:
+            messagebox.showinfo("Benchmarks","Run a benchmark first.");return
+        path=filedialog.asksaveasfilename(defaultextension=".csv",filetypes=[("CSV","*.csv")])
+        if path:
+            try:
+                with open(path,"w",newline="",encoding="utf-8") as out:
+                    writer=csv.writer(out);writer.writerow(["Test","MiB/s"]);writer.writerows(self.benchmark_results.items())
+                self.status.set("Benchmark results exported.")
+            except OSError as exc:messagebox.showerror("Export",str(exc))
     def apply_plan(self):
         i=self.plan_combo.current()
         if 0<=i<len(self.power) and messagebox.askyesno("Power profile",f"Activate {self.power[i]['name']}?"):
